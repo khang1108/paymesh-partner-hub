@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from src.micro_fastapi import APIRouter, HTTPException
+from src.micro_fastapi import APIRouter, HTTPException, Request
+from src.middleware.partner_hmac import require_partner_hmac
 from src.store import store
 
 router = APIRouter()
@@ -20,8 +21,9 @@ def get_partner_tool_manifest(partner_id: str) -> dict[str, Any]:
 
 
 @router.post("/v1/mcp/tools/{partner_id}/manifest")
-def upsert_partner_tool_manifest(partner_id: str, payload: dict[str, Any]) -> dict[str, Any]:
-    """Register or update a partner MCP tool manifest."""
+def upsert_partner_tool_manifest(partner_id: str, payload: dict[str, Any], request: Request) -> dict[str, Any]:
+    """Register or update a partner MCP tool manifest after writer authentication."""
+    require_partner_hmac(request)
     if store.is_partner_frozen(partner_id):
         raise HTTPException(status_code=403, detail=f"Partner {partner_id} is frozen")
 
