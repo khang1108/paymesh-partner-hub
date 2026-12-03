@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from src.micro_fastapi import APIRouter, HTTPException
+from src.micro_fastapi import APIRouter, Depends, HTTPException
+from src.middleware.partner_hmac import require_partner_hmac
 from src.store import store
 
 router = APIRouter()
@@ -19,7 +20,7 @@ def get_partner_tool_manifest(partner_id: str) -> dict[str, Any]:
     return manifest
 
 
-@router.post("/v1/mcp/tools/{partner_id}/manifest")
+@router.post("/v1/mcp/tools/{partner_id}/manifest", dependencies=[Depends(require_partner_hmac)])
 def upsert_partner_tool_manifest(partner_id: str, payload: dict[str, Any]) -> dict[str, Any]:
     """Register or update a partner MCP tool manifest."""
     if store.is_partner_frozen(partner_id):
